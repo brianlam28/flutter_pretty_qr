@@ -25,6 +25,7 @@ export 'src/painting/shapes/pretty_qr_dots_symbol.dart';
 export 'src/painting/shapes/pretty_qr_rounded_symbol.dart';
 export 'src/painting/shapes/pretty_qr_smooth_symbol.dart';
 export 'src/painting/shapes/pretty_qr_squares_symbol.dart';
+export 'src/painting/shapes/pretty_qr_circle_finder_symbol.dart';
 
 export 'src/painting/decoration/pretty_qr_decoration.dart';
 export 'src/painting/decoration/pretty_qr_decoration_image.dart';

@@ -86,12 +86,26 @@ class PrettyQrPainter {
     final imageCroppedRect = imagePadding.deflateRect(imageScaledRect);
 
     _decorationImagePainter ??= image.createPainter(onChanged);
+
+    // Apply clip shape if circular
+    final isCircleClip =
+        image.clipShape == PrettyQrDecorationImageClipShape.circle;
+    if (isCircleClip) {
+      context.canvas.save();
+      final clipPath = Path()..addOval(imageCroppedRect);
+      context.canvas.clipPath(clipPath);
+    }
+
     _decorationImagePainter?.paint(
       context.canvas,
       imageCroppedRect,
       null,
       configuration.copyWith(size: imageCroppedRect.size),
     );
+
+    if (isCircleClip) {
+      context.canvas.restore();
+    }
 
     switch (image.position) {
       case PrettyQrDecorationImagePosition.foreground:
@@ -101,19 +115,41 @@ class PrettyQrPainter {
         return;
       case PrettyQrDecorationImagePosition.embedded:
         final moduleSize = context.boundsDimension / context.matrix.dimension;
-        final clippedMatrix = PrettyQrMatrix.masked(
-          context.matrix,
-          clip: Rectangle.fromPoints(
-            Point(
-              imageCroppedRect.left / moduleSize ~/ 1,
-              imageCroppedRect.top / moduleSize ~/ 1,
+
+        PrettyQrMatrix clippedMatrix;
+        if (isCircleClip) {
+          // Use circular clipping for the QR modules
+          final center = imageCroppedRect.center;
+          final centerX = center.dx / moduleSize;
+          final centerY = center.dy / moduleSize;
+          final imageRadius = imageCroppedRect.width / 2;
+          // Add 1 module buffer to ensure clean circular edge around the image
+          final radius = imageRadius / moduleSize + 1.0;
+
+          clippedMatrix = PrettyQrMatrix.masked(
+            context.matrix,
+            clipCircle: PrettyQrCircleClip(
+              centerX: centerX,
+              centerY: centerY,
+              radius: radius,
             ),
-            Point(
-              imageCroppedRect.right / moduleSize ~/ 1,
-              imageCroppedRect.bottom / moduleSize ~/ 1,
+          );
+        } else {
+          // Use rectangular clipping
+          clippedMatrix = PrettyQrMatrix.masked(
+            context.matrix,
+            clip: Rectangle.fromPoints(
+              Point(
+                imageCroppedRect.left / moduleSize ~/ 1,
+                imageCroppedRect.top / moduleSize ~/ 1,
+              ),
+              Point(
+                imageCroppedRect.right / moduleSize ~/ 1,
+                imageCroppedRect.bottom / moduleSize ~/ 1,
+              ),
             ),
-          ),
-        );
+          );
+        }
         decoration.shape.paint(context.copyWith(matrix: clippedMatrix));
     }
   }

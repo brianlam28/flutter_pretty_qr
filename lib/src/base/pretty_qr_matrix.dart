@@ -39,6 +39,7 @@ class PrettyQrMatrix extends Iterable<PrettyQrModule> {
   factory PrettyQrMatrix.masked(
     PrettyQrMatrix parent, {
     Rectangle<int>? clip,
+    PrettyQrCircleClip? clipCircle,
     Set<PrettyQrComponentType> exclude,
   }) = _PrettyQrMaskedMatrix;
 
@@ -184,6 +185,51 @@ class PrettyQrMatrix extends Iterable<PrettyQrModule> {
   }
 }
 
+/// {@template pretty_qr_code.base.PrettyQrCircleClip}
+/// A circular clipping area defined by center and radius in module coordinates.
+/// {@endtemplate}
+@sealed
+@immutable
+class PrettyQrCircleClip {
+  /// The center X coordinate in module units.
+  final double centerX;
+
+  /// The center Y coordinate in module units.
+  final double centerY;
+
+  /// The radius in module units.
+  final double radius;
+
+  /// Creates a circular clip area.
+  const PrettyQrCircleClip({
+    required this.centerX,
+    required this.centerY,
+    required this.radius,
+  });
+
+  /// Returns true if the module at (x, y) should be clipped (is inside the circle).
+  bool containsPoint(int x, int y) {
+    // Check if module center is within the circle
+    final dx = (x + 0.5) - centerX;
+    final dy = (y + 0.5) - centerY;
+    final distanceSquared = dx * dx + dy * dy;
+    final radiusSquared = radius * radius;
+    return distanceSquared <= radiusSquared;
+  }
+
+  @override
+  int get hashCode => Object.hash(centerX, centerY, radius);
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(other, this)) return true;
+    return other is PrettyQrCircleClip &&
+        other.centerX == centerX &&
+        other.centerY == centerY &&
+        other.radius == radius;
+  }
+}
+
 /// {@template pretty_qr_code.base.PrettyQrMaskedMatrix}
 /// A QR code matrix wrapper that excludes specified components.
 /// {@endtemplate}
@@ -198,6 +244,10 @@ class _PrettyQrMaskedMatrix extends PrettyQrMatrix {
   @nonVirtual
   final Rectangle<int>? clip;
 
+  /// Circle defining the clipping area.
+  @nonVirtual
+  final PrettyQrCircleClip? clipCircle;
+
   /// Indicates which component modules are excluded from the QR code matrix.
   @nonVirtual
   final Set<PrettyQrComponentType> exclude;
@@ -206,6 +256,7 @@ class _PrettyQrMaskedMatrix extends PrettyQrMatrix {
   _PrettyQrMaskedMatrix(
     this.parent, {
     this.clip,
+    this.clipCircle,
     this.exclude = const {},
   }) : super(version: parent.version, modules: parent.modules);
 
@@ -219,15 +270,20 @@ class _PrettyQrMaskedMatrix extends PrettyQrMatrix {
     final module = parent.getModuleAt(x, y);
     if (module == null) return module;
 
-    late final exluded = exclude.contains(module.type);
-    late final clipped = clip?.containsPoint(module) ?? false;
+    // Check if module should be clipped/excluded
+    final isExcluded = exclude.contains(module.type);
+    final isClippedByRect = clip?.containsPoint(module) ?? false;
+    final isClippedByCircle = clipCircle?.containsPoint(x, y) ?? false;
 
-    return clipped || exluded ? module.toBlank() : module;
+    if (isClippedByRect || isClippedByCircle || isExcluded) {
+      return module.toBlank();
+    }
+    return module;
   }
 
   @override
   int get hashCode {
-    return Object.hash(parent, clip, exclude);
+    return Object.hash(parent, clip, clipCircle, exclude);
   }
 
   @override
@@ -236,6 +292,7 @@ class _PrettyQrMaskedMatrix extends PrettyQrMatrix {
     if (other is! _PrettyQrMaskedMatrix) return false;
 
     if (other.clip != clip) return false;
+    if (other.clipCircle != clipCircle) return false;
     for (final type in other.exclude) {
       if (!exclude.contains(type)) return false;
     }

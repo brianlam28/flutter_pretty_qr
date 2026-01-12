@@ -228,11 +228,12 @@ class _PrettyQrSettings extends StatefulWidget {
   @visibleForTesting
   static const kDefaultQrDecorationImage = PrettyQrDecorationImage(
     image: AssetImage('images/flutter.png'),
+    scale: 0.35, // Safe with QrErrorCorrectLevel.H (30% recovery)
     position: PrettyQrDecorationImagePosition.embedded,
   );
 
   @visibleForTesting
-  static const kDefaultQrDecorationBrush = Color(0xFF74565F);
+  static const kDefaultQrDecorationBrush = Colors.black;
 
   const _PrettyQrSettings({
     required this.decoration,
@@ -276,6 +277,8 @@ class _PrettyQrSettingsState extends State<_PrettyQrSettings> {
       return null;
     } else if (shape is PrettyQrCustomShape) {
       return null;
+    } else if (shape is PrettyQrCircleFinderSymbol) {
+      return null;
     } else if (shape is PrettyQrSmoothSymbol) {
       return shape.roundFactor > 0;
     } else if (shape is PrettyQrSquaresSymbol) {
@@ -291,6 +294,8 @@ class _PrettyQrSettingsState extends State<_PrettyQrSettings> {
       return 'Dots';
     } else if (shape is PrettyQrCustomShape) {
       return 'Custom';
+    } else if (shape is PrettyQrCircleFinderSymbol) {
+      return 'Circle Finder';
     } else if (shape is PrettyQrSmoothSymbol) {
       return 'Smooth';
     } else if (shape is PrettyQrSquaresSymbol) {
@@ -339,6 +344,10 @@ class _PrettyQrSettingsState extends State<_PrettyQrSettings> {
                   const PopupMenuItem(
                     value: PrettyQrSquaresSymbol,
                     child: Text('Squares'),
+                  ),
+                  const PopupMenuItem(
+                    value: PrettyQrCircleFinderSymbol,
+                    child: Text('Circle Finder'),
                   ),
                   const PopupMenuItem(
                     value: PrettyQrCustomShape,
@@ -461,6 +470,14 @@ class _PrettyQrSettingsState extends State<_PrettyQrSettings> {
               },
             ),
           ),
+        if (widget.decoration.image != null)
+          SwitchListTile.adaptive(
+            value: widget.decoration.image?.clipShape ==
+                PrettyQrDecorationImageClipShape.circle,
+            onChanged: (value) => toggleImageClipShape(),
+            secondary: const Icon(Icons.circle_outlined),
+            title: const Text('Circular image'),
+          ),
         if (widget.onExportPressed != null) ...[
           const Divider(),
           ListTile(
@@ -544,6 +561,13 @@ class _PrettyQrSettingsState extends State<_PrettyQrSettings> {
           rounding: 0.5,
         );
         break;
+      case PrettyQrCircleFinderSymbol:
+        shape = PrettyQrCircleFinderSymbol(
+          color: brush,
+          finderInnerColor: Colors.red,
+          alignmentInnerColor: Colors.red,
+        );
+        break;
       case PrettyQrCustomShape:
         shape = randomShape();
         break;
@@ -583,6 +607,12 @@ class _PrettyQrSettingsState extends State<_PrettyQrSettings> {
         color: brush,
         density: shape.density,
         rounding: shape.rounding,
+      );
+    } else if (shape is PrettyQrCircleFinderSymbol) {
+      shape = PrettyQrCircleFinderSymbol(
+        color: brush,
+        finderInnerColor: shape.finderInnerColor,
+        alignmentInnerColor: shape.alignmentInnerColor,
       );
     }
 
@@ -649,6 +679,18 @@ class _PrettyQrSettingsState extends State<_PrettyQrSettings> {
     final PrettyQrDecorationImagePosition value,
   ) {
     final image = widget.decoration.image?.copyWith(position: value);
+    widget.onChanged?.call(widget.decoration.copyWith(image: image));
+  }
+
+  @protected
+  void toggleImageClipShape() {
+    final currentClipShape = widget.decoration.image?.clipShape ??
+        PrettyQrDecorationImageClipShape.rectangle;
+    final newClipShape =
+        currentClipShape == PrettyQrDecorationImageClipShape.rectangle
+            ? PrettyQrDecorationImageClipShape.circle
+            : PrettyQrDecorationImageClipShape.rectangle;
+    final image = widget.decoration.image?.copyWith(clipShape: newClipShape);
     widget.onChanged?.call(widget.decoration.copyWith(image: image));
   }
 

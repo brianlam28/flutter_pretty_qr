@@ -17,6 +17,17 @@ enum PrettyQrDecorationImagePosition {
   foreground,
 }
 
+/// {@template pretty_qr_code.painting.PrettyQrDecorationImageClipShape}
+/// The shape to clip the image decoration.
+/// {@endtemplate}
+enum PrettyQrDecorationImageClipShape {
+  /// No clipping, image is displayed as rectangle.
+  rectangle,
+
+  /// Clip the image to a circle.
+  circle,
+}
+
 /// An image for a QR decoration.
 @immutable
 class PrettyQrDecorationImage extends DecorationImage {
@@ -26,6 +37,9 @@ class PrettyQrDecorationImage extends DecorationImage {
 
   /// {@macro pretty_qr_code.painting.PrettyQrDecorationImagePosition}
   final PrettyQrDecorationImagePosition position;
+
+  /// {@macro pretty_qr_code.painting.PrettyQrDecorationImageClipShape}
+  final PrettyQrDecorationImageClipShape clipShape;
 
   /// Creates an image to show into QR code.
   ///
@@ -46,6 +60,7 @@ class PrettyQrDecorationImage extends DecorationImage {
     super.isAntiAlias = false,
     this.padding = EdgeInsets.zero,
     this.position = PrettyQrDecorationImagePosition.embedded,
+    this.clipShape = PrettyQrDecorationImageClipShape.rectangle,
   }) : assert(scale >= 0 && scale <= 1);
 
   /// Creates a copy of this [PrettyQrDecorationImage] but with the given fields
@@ -66,6 +81,7 @@ class PrettyQrDecorationImage extends DecorationImage {
     final bool? isAntiAlias,
     final EdgeInsetsGeometry? padding,
     final PrettyQrDecorationImagePosition? position,
+    final PrettyQrDecorationImageClipShape? clipShape,
   }) {
     return PrettyQrDecorationImage(
       image: image ?? this.image,
@@ -81,6 +97,7 @@ class PrettyQrDecorationImage extends DecorationImage {
       isAntiAlias: isAntiAlias ?? this.isAntiAlias,
       padding: padding ?? this.padding,
       position: position ?? this.position,
+      clipShape: clipShape ?? this.clipShape,
     );
   }
 
@@ -126,7 +143,7 @@ class PrettyQrDecorationImage extends DecorationImage {
 
   @override
   int get hashCode {
-    return super.hashCode ^ Object.hash(runtimeType, padding);
+    return super.hashCode ^ Object.hash(runtimeType, padding, clipShape);
   }
 
   @override
@@ -137,6 +154,7 @@ class PrettyQrDecorationImage extends DecorationImage {
     return other is PrettyQrDecorationImage &&
         super == other &&
         other.padding == padding &&
-        other.position == position;
+        other.position == position &&
+        other.clipShape == clipShape;
   }
 }
