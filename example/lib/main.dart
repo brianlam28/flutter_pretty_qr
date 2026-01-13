@@ -566,6 +566,7 @@ class _PrettyQrSettingsState extends State<_PrettyQrSettings> {
           color: brush,
           finderInnerColor: Colors.red,
           alignmentInnerColor: Colors.red,
+          finderPatternScale: 1.2, // 20% bigger circles
         );
         break;
       case PrettyQrCustomShape:
@@ -613,6 +614,7 @@ class _PrettyQrSettingsState extends State<_PrettyQrSettings> {
         color: brush,
         finderInnerColor: shape.finderInnerColor,
         alignmentInnerColor: shape.alignmentInnerColor,
+        finderPatternScale: shape.finderPatternScale,
       );
     }
 

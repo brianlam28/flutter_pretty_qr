@@ -33,6 +33,13 @@ class PrettyQrCircleFinderSymbol implements PrettyQrShape {
   @nonVirtual
   final double finderStrokeWidthRatio;
 
+  /// Scale factor for the finder pattern circles.
+  /// Value of 1.0 means original size (7x7 modules).
+  /// Value of 1.2 means 20% larger, 1.5 means 50% larger, etc.
+  /// Default is 1.0.
+  @nonVirtual
+  final double finderPatternScale;
+
   /// Creates a QR Code shape with circular finder patterns.
   @literal
   const PrettyQrCircleFinderSymbol({
@@ -40,7 +47,9 @@ class PrettyQrCircleFinderSymbol implements PrettyQrShape {
     this.finderInnerColor,
     this.alignmentInnerColor,
     this.finderStrokeWidthRatio = 0.14,
-  }) : assert(finderStrokeWidthRatio >= 0.0 && finderStrokeWidthRatio <= 1.0);
+    this.finderPatternScale = 1.0,
+  })  : assert(finderStrokeWidthRatio >= 0.0 && finderStrokeWidthRatio <= 1.0),
+        assert(finderPatternScale >= 0.5 && finderPatternScale <= 2.0);
 
   @override
   void paint(PrettyQrPaintingContext context) {
@@ -80,7 +89,8 @@ class PrettyQrCircleFinderSymbol implements PrettyQrShape {
     for (final pattern in matrix.positionDetectionPatterns) {
       final patternRect = pattern.resolveRect(context);
       final center = patternRect.center;
-      final outerRadius = patternRect.width / 2;
+      // Apply scale factor to make circles bigger/smaller
+      final outerRadius = (patternRect.width / 2) * finderPatternScale;
 
       // Calculate stroke width based on ratio
       final strokeWidth = outerRadius * 2 * finderStrokeWidthRatio;
@@ -160,6 +170,8 @@ class PrettyQrCircleFinderSymbol implements PrettyQrShape {
       ),
       finderStrokeWidthRatio:
           lerpDouble(a.finderStrokeWidthRatio, finderStrokeWidthRatio, t)!,
+      finderPatternScale:
+          lerpDouble(a.finderPatternScale, finderPatternScale, t)!,
     );
   }
 
@@ -186,6 +198,8 @@ class PrettyQrCircleFinderSymbol implements PrettyQrShape {
       ),
       finderStrokeWidthRatio:
           lerpDouble(finderStrokeWidthRatio, b.finderStrokeWidthRatio, t)!,
+      finderPatternScale:
+          lerpDouble(finderPatternScale, b.finderPatternScale, t)!,
     );
   }
 
@@ -197,6 +211,7 @@ class PrettyQrCircleFinderSymbol implements PrettyQrShape {
       finderInnerColor,
       alignmentInnerColor,
       finderStrokeWidthRatio,
+      finderPatternScale,
     );
   }
 
@@ -209,7 +224,8 @@ class PrettyQrCircleFinderSymbol implements PrettyQrShape {
         other.color == color &&
         other.finderInnerColor == finderInnerColor &&
         other.alignmentInnerColor == alignmentInnerColor &&
-        other.finderStrokeWidthRatio == finderStrokeWidthRatio;
+        other.finderStrokeWidthRatio == finderStrokeWidthRatio &&
+        other.finderPatternScale == finderPatternScale;
   }
 }
 
