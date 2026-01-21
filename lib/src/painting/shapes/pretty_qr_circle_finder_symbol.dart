@@ -64,13 +64,6 @@ class PrettyQrCircleFinderSymbol implements PrettyQrShape {
       textDirection: context.textDirection,
     )..style = PaintingStyle.fill;
 
-    // Paint for finder pattern outer ring
-    final finderStrokePaint = brush.toPaint(
-      canvasBounds,
-      textDirection: context.textDirection,
-    );
-    finderStrokePaint.style = PaintingStyle.stroke;
-
     // Paint for finder inner circle
     final finderInnerBrush = PrettyQrBrush.from(finderInnerColor ?? color);
     final finderInnerPaint = finderInnerBrush.toPaint(
@@ -85,23 +78,39 @@ class PrettyQrCircleFinderSymbol implements PrettyQrShape {
       textDirection: context.textDirection,
     )..style = PaintingStyle.fill;
 
+    // White paint for the middle ring of finder patterns
+    final whitePaint = Paint()
+      ..color = const Color(0xFFFFFFFF)
+      ..style = PaintingStyle.fill
+      ..isAntiAlias = true;
+
     // Draw finder patterns as circles (3 big ones)
+    // Standard finder pattern ratio is 1:1:3:1:1 (dark:light:dark:light:dark)
+    // For 7 modules: outer=1, white=1, center=3, white=1, outer=1
     for (final pattern in matrix.positionDetectionPatterns) {
       final patternRect = pattern.resolveRect(context);
       final center = patternRect.center;
       // Apply scale factor to make circles bigger/smaller
       final outerRadius = (patternRect.width / 2) * finderPatternScale;
 
-      // Calculate stroke width based on ratio
-      final strokeWidth = outerRadius * 2 * finderStrokeWidthRatio;
-      finderStrokePaint.strokeWidth = strokeWidth;
+      // Calculate dimensions based on 7-module pattern
+      // Outer filled circle (entire 7x7 area) - dark
+      final outerFilledRadius = outerRadius;
 
-      // Outer ring (stroke)
-      final ringRadius = outerRadius - strokeWidth / 2;
-      context.canvas.drawCircle(center, ringRadius, finderStrokePaint);
+      // Middle white ring (5x5 area) - light
+      final middleRadius = outerRadius * 5 / 7;
 
-      // Inner filled circle (3/7 of the pattern = center dot)
+      // Inner filled circle (3x3 area) - dark/colored
       final innerRadius = outerRadius * 3 / 7;
+
+      // Draw layers from outside to inside:
+      // 1. Outer dark filled circle (covers entire finder pattern area)
+      context.canvas.drawCircle(center, outerFilledRadius, fillPaint);
+
+      // 2. Middle white filled circle (creates the light ring)
+      context.canvas.drawCircle(center, middleRadius, whitePaint);
+
+      // 3. Inner colored filled circle (the center dot)
       context.canvas.drawCircle(center, innerRadius, finderInnerPaint);
     }
 
